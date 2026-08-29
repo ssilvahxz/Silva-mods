@@ -1,0 +1,155 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String     @id @default(cuid())
+  email         String     @unique
+  username      String     @unique
+  passwordHash  String
+  avatar        String?
+  role          String     @default("USER")
+  status        String     @default("ACTIVE")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  lastLoginAt   DateTime?
+  addons        Addon[]    @relation("AuthorAddons")
+  downloads     Download[]
+  favorites     Favorite[]
+  comments      Comment[]
+  logs          AdminLog[]
+  resetTokens   PasswordReset[]
+  activities    Activity[]
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  icon      String   @default("✨")
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  addons    Addon[]
+}
+
+model Addon {
+  id               String      @id @default(cuid())
+  slug             String      @unique
+  name             String
+  description      String
+  shortDescription String      @default("")
+  version          String      @default("1.0.0")
+  minecraftVersion String      @default("Bedrock")
+  tags             String      @default("[]")
+  coverImage       String?
+  icon             String?
+  screenshots      String      @default("[]")
+  features         String      @default("[]")
+  changelog        String      @default("")
+  instructions     String      @default("")
+  featured         Boolean     @default(false)
+  published        Boolean     @default(false)
+  status           String      @default("PENDING")
+  downloadsCount   Int         @default(0)
+  sizeBytes        Int         @default(0)
+  fileMcaddon      String?
+  fileMcpack       String?
+  fileZip          String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  authorId         String
+  author           User        @relation("AuthorAddons", fields: [authorId], references: [id], onDelete: Cascade)
+  authorDisplay    String      @default("")
+  categoryId       String?
+  category         Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  downloads        Download[]
+  favorites        Favorite[]
+  comments         Comment[]
+  versions         Version[]
+}
+
+model Version {
+  id         String   @id @default(cuid())
+  addonId    String
+  addon      Addon    @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  version    String
+  changelog  String   @default("")
+  filePath   String?
+  sizeBytes  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+model Download {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  addonId   String
+  addon     Addon    @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  version   String   @default("")
+  ipHash    String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Favorite {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addonId   String
+  addon     Addon    @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, addonId])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addonId   String
+  addon     Addon    @relation(fields: [addonId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model AdminLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Activity {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String
+  details   String   @default("")
+  createdAt DateTime @default(now())
+}
+
+model SessionOnline {
+  userId String   @id
+  seenAt DateTime @default(now())
+}
